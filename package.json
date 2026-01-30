@@ -1,0 +1,20 @@
+{
+  "name": "capyfr",
+  "version": "1.0.0",
+  "description": "CapyWeb - Intelligent Lead Discovery Platform",
+  "private": true,
+  "scripts": {
+    "build": "cd supabase/functions && deno check --all capyweb/index.ts",
+    "lint": "cd supabase/functions && deno lint capyweb/",
+    "fmt": "cd supabase/functions && deno fmt capyweb/",
+    "test": "cd supabase/functions && deno test --allow-net --allow-env capyweb/",
+    "deploy": "npx supabase functions deploy capyweb --no-verify-jwt",
+    "serve": "npx supabase functions serve capyweb --no-verify-jwt"
+  },
+  "devDependencies": {
+    "supabase": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
