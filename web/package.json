@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && cp _headers _redirects out/",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "deploy": "npm run build && npx wrangler pages deploy out --project-name capyweb",
+    "preview": "npm run build && npx wrangler pages dev out"
   },
   "dependencies": {
     "next": "14.2.21",

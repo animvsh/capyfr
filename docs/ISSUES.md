@@ -26,6 +26,8 @@
 
 ## API Key Requirements
 
+### Lead Discovery
+
 | Source | Key Name | Status | Priority |
 |--------|----------|--------|----------|
 | Gemini | GEMINI_API_KEY | Missing | HIGH - enables LLM reasoning |
@@ -35,6 +37,17 @@
 | Google | GOOGLE_PLACES_API_KEY | Missing | MEDIUM - business data |
 | Apollo | APOLLO_API_KEY | Missing | HIGH for people search |
 | Perplexity | PERPLEXITY_API_KEY | Missing | LOW - alternative search |
+
+### Email Integration (NEW)
+
+| Provider | Keys Needed | Function | Notes |
+|----------|-------------|----------|-------|
+| Resend | RESEND_API_KEY, EMAIL_FROM | Send emails | Recommended for sending |
+| SendGrid | SENDGRID_API_KEY, EMAIL_FROM | Send emails | Alternative sending |
+| Nylas | NYLAS_API_KEY, NYLAS_GRANT_ID | Send & Read emails | Recommended for read/write |
+| Gmail | GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN | Read emails | Direct Gmail access |
+
+See [EMAIL_SETUP.md](./EMAIL_SETUP.md) for detailed setup instructions.
 
 ## Architecture Issues
 

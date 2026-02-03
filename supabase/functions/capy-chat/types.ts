@@ -158,7 +158,10 @@ export type QueryIntent =
   | 'find_owners'
   | 'find_by_role'
   | 'enrich_leads'
-  | 'general_search';
+  | 'general_search'
+  | 'send_email'
+  | 'read_emails'
+  | 'search_emails';
 
 export interface ParsedQuery {
   intent: QueryIntent;

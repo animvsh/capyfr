@@ -14,6 +14,9 @@ import type {
   CreateCampaignInput,
   UpdateCampaignInput,
   CreateICPInput,
+} from './types.ts';
+
+import {
   DEFAULT_SCHEDULE,
   DEFAULT_GOALS,
   DEFAULT_TARGETING,

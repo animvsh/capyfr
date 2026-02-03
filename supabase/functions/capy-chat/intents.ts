@@ -7,6 +7,24 @@ import type { QueryIntent, ParsedQuery } from './types.ts';
 // ============= Intent Patterns =============
 
 const INTENT_PATTERNS: Record<QueryIntent, RegExp[]> = {
+  // Email intents
+  send_email: [
+    /^(?:send|write|compose|draft)\s+(?:an?\s+)?email\s+/i,
+    /^email\s+(?:to\s+)?[\w\.\-]+@[\w\.\-]+/i,
+    /^(?:send|write)\s+(?:a\s+)?message\s+to\s+[\w\.\-]+@[\w\.\-]+/i,
+  ],
+  read_emails: [
+    /^(?:read|check|show|get|fetch|list)\s+(?:my\s+)?(?:emails?|inbox|mail)/i,
+    /^(?:what|any)\s+(?:new\s+)?(?:emails?|messages?)\s*/i,
+    /^(?:do\s+i\s+have\s+)?(?:any\s+)?(?:new\s+)?(?:emails?|mail)/i,
+    /^inbox/i,
+    /^(?:show|get)\s+(?:me\s+)?(?:my\s+)?(?:unread|recent)\s+(?:emails?|mail)/i,
+  ],
+  search_emails: [
+    /^(?:search|find)\s+(?:in\s+)?(?:my\s+)?(?:emails?|inbox|mail)\s+/i,
+    /^(?:search|find)\s+(?:emails?|messages?)\s+(?:from|about|containing)/i,
+    /^(?:emails?|messages?)\s+(?:from|about)\s+/i,
+  ],
   discover_businesses: [
     // Explicit find/search patterns
     /^find\s+(?:\w+\s+)*(?:restaurants?|businesses?|companies?|stores?|shops?)\s+/i,
@@ -358,6 +376,9 @@ export function getIntentDescription(intent: QueryIntent): string {
     find_by_role: 'Finding people by role',
     enrich_leads: 'Enriching lead data',
     general_search: 'General search',
+    send_email: 'Sending email',
+    read_emails: 'Reading emails',
+    search_emails: 'Searching emails',
   };
   return descriptions[intent];
 }

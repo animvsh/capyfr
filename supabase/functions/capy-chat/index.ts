@@ -96,6 +96,11 @@ function healthCheck(): Response {
     YELP_API_KEY: !!Deno.env.get('YELP_API_KEY'),
     APOLLO_API_KEY: !!Deno.env.get('APOLLO_API_KEY'),
     CRUNCHBASE_API_KEY: !!Deno.env.get('CRUNCHBASE_API_KEY'),
+    // Email providers
+    RESEND_API_KEY: !!Deno.env.get('RESEND_API_KEY'),
+    SENDGRID_API_KEY: !!Deno.env.get('SENDGRID_API_KEY'),
+    NYLAS_API_KEY: !!Deno.env.get('NYLAS_API_KEY'),
+    GMAIL_REFRESH_TOKEN: !!Deno.env.get('GMAIL_REFRESH_TOKEN'),
   };
   
   const hasWebSearch = apiKeys.BRAVE_API_KEY || apiKeys.SERPER_API_KEY || 
@@ -131,6 +136,38 @@ function healthCheck(): Response {
     capabilities.push('find_owners');
   }
   
+  // Email capabilities
+  const canSendEmail = apiKeys.RESEND_API_KEY || apiKeys.SENDGRID_API_KEY || 
+                       (apiKeys.NYLAS_API_KEY && !!Deno.env.get('NYLAS_GRANT_ID'));
+  const canReadEmail = (apiKeys.NYLAS_API_KEY && !!Deno.env.get('NYLAS_GRANT_ID')) ||
+                       (apiKeys.GMAIL_REFRESH_TOKEN && !!Deno.env.get('GMAIL_CLIENT_ID'));
+  
+  if (canSendEmail) {
+    capabilities.push('send_email');
+  }
+  if (canReadEmail) {
+    capabilities.push('read_emails', 'search_emails');
+  }
+  
+  // Email provider details
+  const emailProviders = {
+    send: canSendEmail ? (apiKeys.RESEND_API_KEY ? 'resend' : apiKeys.SENDGRID_API_KEY ? 'sendgrid' : 'nylas') : 'none',
+    read: canReadEmail ? (apiKeys.NYLAS_API_KEY ? 'nylas' : 'gmail') : 'none',
+    fromEmail: Deno.env.get('EMAIL_FROM'),
+  };
+  
+  // Build warnings
+  const warnings: string[] = [];
+  if (!hasWebSearch) {
+    warnings.push('No web search API configured. People search and general queries will be limited.');
+  }
+  if (!canSendEmail) {
+    warnings.push('Email sending not configured. Set RESEND_API_KEY, SENDGRID_API_KEY, or NYLAS_API_KEY + NYLAS_GRANT_ID.');
+  }
+  if (!canReadEmail) {
+    warnings.push('Email reading not configured. Set NYLAS_API_KEY + NYLAS_GRANT_ID, or Gmail OAuth credentials.');
+  }
+  
   return new Response(
     JSON.stringify({
       success: true,
@@ -139,10 +176,11 @@ function healthCheck(): Response {
       capabilities,
       sources: availableSources,
       sourceDetails: sources,
+      email: emailProviders,
       apiKeysConfigured: Object.entries(apiKeys)
         .filter(([_, v]) => v)
         .map(([k, _]) => k),
-      warnings: !hasWebSearch ? ['No web search API configured. People search and general queries will be limited.'] : [],
+      warnings,
     }),
     {
       status: 200,
