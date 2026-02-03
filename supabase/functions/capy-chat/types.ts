@@ -147,6 +147,7 @@ export interface InvestigationResult {
   reasoning: string[];
   duration: number;
   confidence: number;
+  warnings?: string[];
 }
 
 // ============= Query Intent Types =============

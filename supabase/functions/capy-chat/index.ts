@@ -83,33 +83,66 @@ function createStreamingResponse(
 }
 
 /**
- * Health check response
+ * Health check response with source availability
  */
 function healthCheck(): Response {
+  // Check which API keys are available
+  const apiKeys: Record<string, boolean> = {
+    GEMINI_API_KEY: !!Deno.env.get('GEMINI_API_KEY'),
+    BRAVE_API_KEY: !!Deno.env.get('BRAVE_API_KEY'),
+    SERPER_API_KEY: !!Deno.env.get('SERPER_API_KEY'),
+    PERPLEXITY_API_KEY: !!Deno.env.get('PERPLEXITY_API_KEY'),
+    GOOGLE_PLACES_API_KEY: !!Deno.env.get('GOOGLE_PLACES_API_KEY'),
+    YELP_API_KEY: !!Deno.env.get('YELP_API_KEY'),
+    APOLLO_API_KEY: !!Deno.env.get('APOLLO_API_KEY'),
+    CRUNCHBASE_API_KEY: !!Deno.env.get('CRUNCHBASE_API_KEY'),
+  };
+  
+  const hasWebSearch = apiKeys.BRAVE_API_KEY || apiKeys.SERPER_API_KEY || 
+                       apiKeys.PERPLEXITY_API_KEY || apiKeys.GEMINI_API_KEY;
+  
+  // Determine available sources
+  const sources: Record<string, { available: boolean; mode: string }> = {
+    yelp: { available: true, mode: apiKeys.YELP_API_KEY ? 'api' : 'scraping' },
+    google_maps: { available: apiKeys.GOOGLE_PLACES_API_KEY || apiKeys.SERPER_API_KEY, mode: apiKeys.GOOGLE_PLACES_API_KEY ? 'api' : 'serper' },
+    yellow_pages: { available: true, mode: 'scraping' },
+    linkedin: { available: apiKeys.SERPER_API_KEY || apiKeys.GEMINI_API_KEY, mode: apiKeys.SERPER_API_KEY ? 'serper' : 'gemini' },
+    apollo: { available: apiKeys.APOLLO_API_KEY, mode: 'api' },
+    crunchbase: { available: apiKeys.CRUNCHBASE_API_KEY || apiKeys.SERPER_API_KEY, mode: apiKeys.CRUNCHBASE_API_KEY ? 'api' : 'serper' },
+    business_registry: { available: true, mode: 'scraping' },
+    website: { available: true, mode: 'scraping' },
+    conference: { available: apiKeys.SERPER_API_KEY, mode: 'serper' },
+    web_search: { available: hasWebSearch, mode: apiKeys.BRAVE_API_KEY ? 'brave' : apiKeys.SERPER_API_KEY ? 'serper' : apiKeys.GEMINI_API_KEY ? 'gemini' : 'none' },
+  };
+  
+  const availableSources = Object.entries(sources)
+    .filter(([_, v]) => v.available)
+    .map(([k, _]) => k);
+  
+  // Determine capabilities based on available sources
+  const capabilities = ['streaming'];
+  if (sources.yelp.available || sources.yellow_pages.available) {
+    capabilities.push('discover_businesses');
+  }
+  if (sources.linkedin.available || sources.apollo.available) {
+    capabilities.push('discover_people', 'find_by_role');
+  }
+  if (sources.business_registry.available) {
+    capabilities.push('find_owners');
+  }
+  
   return new Response(
     JSON.stringify({
       success: true,
       status: 'healthy',
       version: '1.0.0',
-      capabilities: [
-        'discover_businesses',
-        'discover_people',
-        'find_owners',
-        'find_by_role',
-        'streaming',
-      ],
-      sources: [
-        'yelp',
-        'google_maps',
-        'yellow_pages',
-        'linkedin',
-        'apollo',
-        'crunchbase',
-        'business_registry',
-        'website',
-        'conference',
-        'web_search',
-      ],
+      capabilities,
+      sources: availableSources,
+      sourceDetails: sources,
+      apiKeysConfigured: Object.entries(apiKeys)
+        .filter(([_, v]) => v)
+        .map(([k, _]) => k),
+      warnings: !hasWebSearch ? ['No web search API configured. People search and general queries will be limited.'] : [],
     }),
     {
       status: 200,
@@ -121,7 +154,8 @@ function healthCheck(): Response {
 /**
  * Main handler
  */
-Deno.serve(async (req) => {
+const port = parseInt(Deno.env.get('PORT') || '8000');
+Deno.serve({ port }, async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -137,18 +171,21 @@ Deno.serve(async (req) => {
   // Main chat endpoint
   if (req.method === 'POST') {
     try {
-      const body = await req.json() as Partial<ChatRequest>;
+      const body = await req.json() as Partial<ChatRequest> & { query?: string };
+      
+      // Accept either 'message' or 'query' field (for compatibility with capyweb frontend)
+      const messageText = body.message || body.query;
       
       // Validate request
-      if (!body.message) {
-        return errorResponse('Missing message field', 400, ErrorCodes.VALIDATION_ERROR);
+      if (!messageText) {
+        return errorResponse('Missing message or query field', 400, ErrorCodes.VALIDATION_ERROR);
       }
       
       // Build request object
       const request: ChatRequest = {
         sessionId: body.sessionId || crypto.randomUUID(),
         userId: body.userId || 'anonymous',
-        message: body.message,
+        message: messageText,
         conversationHistory: body.conversationHistory || [],
         stream: body.stream ?? false,
       };

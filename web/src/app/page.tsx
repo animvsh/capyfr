@@ -94,68 +94,68 @@ export default function Home() {
   return (
     <main className="min-h-screen">
       {/* Header */}
-      <header className="border-b border-[var(--border)] bg-[var(--card)]">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-            <Zap className="w-5 h-5 text-white" />
+      <header className="border-b border-[var(--border)] bg-[var(--card)] sticky top-0 z-50 safe-area-top">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4 flex items-center gap-2 sm:gap-3">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0">
+            <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold">CapyWeb</h1>
-            <p className="text-sm text-gray-400">Intelligent Lead Discovery</p>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold truncate">CapyWeb</h1>
+            <p className="text-xs sm:text-sm text-gray-400 truncate">Intelligent Lead Discovery</p>
           </div>
         </div>
       </header>
 
       {/* Search Section */}
-      <section className="max-w-4xl mx-auto px-4 py-12">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold mb-3">Find Business Leads</h2>
-          <p className="text-gray-400">
+      <section className="max-w-4xl mx-auto px-3 sm:px-4 py-6 sm:py-12">
+        <div className="text-center mb-6 sm:mb-8">
+          <h2 className="text-2xl sm:text-3xl font-bold mb-2 sm:mb-3">Find Business Leads</h2>
+          <p className="text-sm sm:text-base text-gray-400 px-2">
             Search for any business type and location. We'll find leads from Google, Yelp, BBB, and more.
           </p>
         </div>
 
         <div className="relative">
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
             <div className="flex-1 relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="e.g., plumbers in San Francisco, dentists near Austin TX"
-                className="w-full pl-12 pr-4 py-4 bg-[var(--card)] border border-[var(--border)] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                placeholder="plumbers in San Francisco..."
+                className="w-full pl-10 sm:pl-12 pr-4 py-3 sm:py-4 bg-[var(--card)] border border-[var(--border)] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all text-base"
                 disabled={state.status === 'discovering'}
               />
             </div>
             <button
               onClick={handleSearch}
               disabled={state.status === 'discovering' || !query.trim()}
-              className="px-8 py-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:cursor-not-allowed rounded-xl font-medium transition-colors flex items-center gap-2"
+              className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:bg-gray-700 disabled:cursor-not-allowed rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
             >
               {state.status === 'discovering' ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Searching...
+                  <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                  <span className="sm:inline">Searching...</span>
                 </>
               ) : (
                 <>
-                  <Search className="w-5 h-5" />
-                  Search
+                  <Search className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Search</span>
                 </>
               )}
             </button>
           </div>
 
           {/* Quick examples */}
-          <div className="flex gap-2 mt-4 flex-wrap">
-            <span className="text-sm text-gray-500">Try:</span>
+          <div className="flex gap-2 mt-3 sm:mt-4 flex-wrap items-center">
+            <span className="text-xs sm:text-sm text-gray-500">Try:</span>
             {['plumbers in Miami', 'restaurants near me', 'dentists Austin TX', 'lawyers in NYC'].map((example) => (
               <button
                 key={example}
                 onClick={() => setQuery(example)}
-                className="text-sm text-blue-400 hover:text-blue-300 transition-colors"
+                className="text-xs sm:text-sm text-blue-400 hover:text-blue-300 active:text-blue-200 transition-colors py-1 px-1"
               >
                 {example}
               </button>
@@ -224,33 +224,33 @@ export default function Home() {
 
       {/* Results Section */}
       {(state.status === 'complete' || (state.leads?.length ?? 0) > 0) && (
-        <section className="max-w-7xl mx-auto px-4 pb-12">
+        <section className="max-w-7xl mx-auto px-3 sm:px-4 pb-8 sm:pb-12">
           {/* Results header */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0 mb-4 sm:mb-6">
+            <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
               {state.status === 'complete' ? (
-                <CheckCircle className="w-5 h-5 text-green-400" />
+                <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-400 flex-shrink-0" />
               ) : (
-                <Loader2 className="w-5 h-5 animate-spin text-blue-400" />
+                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin text-blue-400 flex-shrink-0" />
               )}
-              <h3 className="text-xl font-semibold">
+              <h3 className="text-lg sm:text-xl font-semibold">
                 {state.leads?.length ?? 0} Leads Found
               </h3>
               {state.parsedQuery && (
-                <span className="text-gray-400">
+                <span className="text-xs sm:text-sm text-gray-400 w-full sm:w-auto">
                   for "{state.parsedQuery?.industry}" in {state.parsedQuery?.location?.city || state.parsedQuery?.location?.state || 'unknown location'}
                 </span>
               )}
             </div>
             {state.endTime && state.startTime && (
-              <span className="text-sm text-gray-400">
+              <span className="text-xs sm:text-sm text-gray-400">
                 Completed in {((state.endTime - state.startTime) / 1000).toFixed(1)}s
               </span>
             )}
           </div>
 
           {/* Lead cards grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {(state.leads || []).map((lead, index) => (
               <LeadCard key={lead.id} lead={lead} index={index} />
             ))}

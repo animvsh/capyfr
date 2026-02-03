@@ -110,17 +110,34 @@ async function runInvestigation(
   
   try {
     const results = await brain.investigate(query);
+    const parsed = parseQuery(query);
     
+    // Return in capyweb-compatible format for frontend compatibility
     return {
       success: results.success,
       data: {
+        query: parsed,
         leads: results.leads,
+        pagination: {
+          total: results.totalFound,
+          limit: 50,
+          offset: 0,
+          hasMore: false,
+        },
+        metrics: {
+          totalFound: results.totalFound,
+          afterDedup: results.totalFound,
+          sourcesUsed: results.sourcesTried,
+          processingTimeMs: results.duration,
+        },
+        // Also include original capy-chat fields for backwards compatibility
         totalFound: results.totalFound,
         sourcesTried: results.sourcesTried,
         reasoning: results.reasoning,
         duration: results.duration,
         confidence: results.confidence,
-        events, // Include all status events
+        warnings: results.warnings,
+        events,
       },
     };
   } catch (error) {

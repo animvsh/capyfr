@@ -8,11 +8,20 @@ import type { QueryIntent, ParsedQuery } from './types.ts';
 
 const INTENT_PATTERNS: Record<QueryIntent, RegExp[]> = {
   discover_businesses: [
+    // Explicit find/search patterns
     /^find\s+(?:\w+\s+)*(?:restaurants?|businesses?|companies?|stores?|shops?)\s+/i,
     /^(?:search|look)\s+for\s+(?:\w+\s+)*(?:restaurants?|businesses?|companies?)\s+/i,
     /^(?:get|show)\s+(?:me\s+)?(?:\w+\s+)*(?:restaurants?|businesses?|stores?)\s+/i,
-    /(?:restaurants?|businesses?|stores?|shops?)\s+(?:in|near|around)\s+/i,
     /^list\s+(?:\w+\s+)*(?:restaurants?|businesses?)\s+/i,
+    // Location-based patterns (key fix)
+    /(?:restaurants?|businesses?|stores?|shops?|companies?)\s+(?:in|near|around|from)\s+/i,
+    // Service provider patterns (plumbers, electricians, etc.)
+    /(?:plumbers?|electricians?|contractors?|lawyers?|dentists?|doctors?|salons?|gyms?|mechanics?|roofers?)\s+(?:in|near|around)\s+/i,
+    /^find\s+(?:\w+\s+)*(?:plumbers?|electricians?|contractors?|lawyers?|dentists?)\s+/i,
+    // Generic "X in Location" pattern for service businesses
+    /\b(?:cafe|salon|spa|gym|clinic|firm|agency|studio)\s+(?:in|near|around)\s+/i,
+    // "with" patterns for reviews/ratings
+    /(?:restaurants?|businesses?|stores?|shops?)\s+with\s+(?:good|great|best|high)\s+/i,
   ],
   discover_people: [
     /^find\s+(?:\w+\s+)*(?:people|professionals?|experts?|contacts?)\s+/i,
@@ -179,6 +188,17 @@ export function parseQuery(query: string): ParsedQuery {
     targetAudience = needMatch[1].trim();
   }
 
+  // SMART FALLBACK: If we detected a business type OR industry + location but intent is still general_search,
+  // upgrade to discover_businesses (this catches cases like "plumbers in Miami", "tech in austin" that patterns missed)
+  if (intent === 'general_search' && (businessType || industry) && location?.city) {
+    intent = 'discover_businesses';
+  }
+  
+  // Similarly, if we have a role + industry/company context, upgrade to find_by_role
+  if (intent === 'general_search' && role && (industry || businessType)) {
+    intent = 'find_by_role';
+  }
+
   return {
     intent,
     businessType,
@@ -195,53 +215,62 @@ export function parseQuery(query: string): ParsedQuery {
  * Extract location from query
  */
 function extractLocation(query: string): ParsedQuery['location'] | null {
-  // Pattern: "in/near/around [City], [State]" or "[City], [State]"
+  const lower = query.toLowerCase();
+  
+  // FIRST: Check for "City, [Full State Name]" pattern (e.g., "Austin, Texas")
+  for (const [stateName, stateCode] of Object.entries(US_STATES)) {
+    // Pattern: "in/near/around [City], [State Name]"
+    const fullStatePattern = new RegExp(
+      `(?:in|near|around|from)\\s+([A-Za-z\\s]+),\\s*${stateName}(?:\\s|$|,)`,
+      'i'
+    );
+    const match = lower.match(fullStatePattern);
+    if (match) {
+      // Clean up city name - remove common prefix words
+      let city = match[1].trim();
+      city = city.replace(/^(?:the\s+)?(?:city\s+of\s+)?/i, '').trim();
+      // Capitalize first letter of each word
+      city = city.replace(/\b\w/g, c => c.toUpperCase());
+      return {
+        city,
+        state: stateCode,
+        country: 'US',
+      };
+    }
+  }
+  
+  // Pattern: "in/near/around [City], [State Code]" or "[City], [State Code]"
   const locationPatterns = [
     /(?:in|near|around|from)\s+([A-Za-z\s]+),\s*([A-Z]{2})\b/i,
     /(?:in|near|around|from)\s+([A-Za-z\s]+)\s+([A-Z]{2})\b/i,
-    /([A-Za-z\s]+),\s*([A-Z]{2})\s*(?:area|region)?/i,
+    /\b([A-Za-z][A-Za-z\s]{1,30}),\s*([A-Z]{2})\b/i,  // More restrictive - city must start with letter
   ];
   
+  // Check for explicit city, state code patterns
   for (const pattern of locationPatterns) {
     const match = query.match(pattern);
     if (match) {
-      return {
-        city: match[1].trim(),
-        state: match[2].toUpperCase(),
-        country: 'US',
-      };
+      const stateCode = match[2].toUpperCase();
+      // Verify it's a valid state code
+      if (Object.values(US_STATES).includes(stateCode)) {
+        return {
+          city: match[1].trim(),
+          state: stateCode,
+          country: 'US',
+        };
+      }
     }
   }
   
-  // Check for state name only
-  const lower = query.toLowerCase();
-  for (const [name, code] of Object.entries(US_STATES)) {
-    if (lower.includes(name)) {
-      return {
-        state: code,
-        country: 'US',
-      };
-    }
-  }
-  
-  // Check for state code only (standalone)
-  const stateCodeMatch = query.match(/\b([A-Z]{2})\b/);
-  if (stateCodeMatch) {
-    const code = stateCodeMatch[1];
-    if (Object.values(US_STATES).includes(code)) {
-      return {
-        state: code,
-        country: 'US',
-      };
-    }
-  }
-  
-  // Common cities without state codes
+  // Check for known city aliases/abbreviations FIRST (before state codes)
+  // This ensures "LA" matches Los Angeles, not Louisiana
   const cities: Record<string, { city: string; state: string; country: string }> = {
     'san francisco': { city: 'San Francisco', state: 'CA', country: 'US' },
+    'sf': { city: 'San Francisco', state: 'CA', country: 'US' },
     'los angeles': { city: 'Los Angeles', state: 'CA', country: 'US' },
     'new york': { city: 'New York', state: 'NY', country: 'US' },
     'nyc': { city: 'New York', state: 'NY', country: 'US' },
+    'ny': { city: 'New York', state: 'NY', country: 'US' },
     'chicago': { city: 'Chicago', state: 'IL', country: 'US' },
     'austin': { city: 'Austin', state: 'TX', country: 'US' },
     'seattle': { city: 'Seattle', state: 'WA', country: 'US' },
@@ -255,10 +284,20 @@ function extractLocation(query: string): ParsedQuery['location'] | null {
     'dallas': { city: 'Dallas', state: 'TX', country: 'US' },
     'houston': { city: 'Houston', state: 'TX', country: 'US' },
     'santa cruz': { city: 'Santa Cruz', state: 'CA', country: 'US' },
+    'la': { city: 'Los Angeles', state: 'CA', country: 'US' },
+    'dc': { city: 'Washington', state: 'DC', country: 'US' },
+    'vegas': { city: 'Las Vegas', state: 'NV', country: 'US' },
+    'philly': { city: 'Philadelphia', state: 'PA', country: 'US' },
   };
   
   for (const [name, loc] of Object.entries(cities)) {
-    if (lower.includes(name)) {
+    // For short names (like "la", "dc", "nyc"), require word boundary
+    if (name.length <= 3) {
+      const regex = new RegExp(`\\b${name}\\b`, 'i');
+      if (regex.test(lower)) {
+        return loc;
+      }
+    } else if (lower.includes(name)) {
       return loc;
     }
   }
@@ -279,6 +318,29 @@ function extractLocation(query: string): ParsedQuery['location'] | null {
   for (const [name, loc] of Object.entries(regions)) {
     if (lower.includes(name)) {
       return loc;
+    }
+  }
+  
+  // Check for state name (full name like "california")
+  for (const [name, code] of Object.entries(US_STATES)) {
+    if (lower.includes(name)) {
+      return {
+        state: code,
+        country: 'US',
+      };
+    }
+  }
+  
+  // Last resort: check for standalone state code (like "TX", "CA")
+  // This is checked last so "LA" matches Los Angeles first
+  const stateCodeMatch = query.match(/\b([A-Z]{2})\b/);
+  if (stateCodeMatch) {
+    const code = stateCodeMatch[1];
+    if (Object.values(US_STATES).includes(code)) {
+      return {
+        state: code,
+        country: 'US',
+      };
     }
   }
   

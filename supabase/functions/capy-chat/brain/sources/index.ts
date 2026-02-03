@@ -23,6 +23,22 @@ export interface SourceHandler {
 
 export class SourceRegistry {
   private handlers: Map<SourceType, SourceHandler>;
+  private static sourceCapabilities: Record<SourceType, { 
+    needsApi: boolean; 
+    bestFor: string[];
+    fallbackAvailable: boolean;
+  }> = {
+    'yelp': { needsApi: false, bestFor: ['restaurants', 'local_services'], fallbackAvailable: true },
+    'google_maps': { needsApi: true, bestFor: ['businesses', 'local'], fallbackAvailable: false },
+    'yellow_pages': { needsApi: false, bestFor: ['businesses', 'services'], fallbackAvailable: true },
+    'linkedin': { needsApi: true, bestFor: ['people', 'roles', 'companies'], fallbackAvailable: true },
+    'apollo': { needsApi: true, bestFor: ['b2b_contacts', 'emails'], fallbackAvailable: false },
+    'crunchbase': { needsApi: true, bestFor: ['startups', 'founders', 'funding'], fallbackAvailable: false },
+    'business_registry': { needsApi: false, bestFor: ['owners', 'llc', 'incorporation'], fallbackAvailable: true },
+    'website': { needsApi: false, bestFor: ['contacts', 'emails'], fallbackAvailable: true },
+    'conference': { needsApi: false, bestFor: ['speakers', 'events'], fallbackAvailable: true },
+    'web_search': { needsApi: true, bestFor: ['general', 'niche'], fallbackAvailable: false },
+  };
 
   constructor() {
     this.handlers = new Map();
@@ -30,25 +46,31 @@ export class SourceRegistry {
   }
 
   private registerDefaults(): void {
-    // Yelp
+    const hasGeminiKey = !!Deno.env.get('GEMINI_API_KEY');
+    const hasSerperKey = !!Deno.env.get('SERPER_API_KEY');
+    const hasBraveKey = !!Deno.env.get('BRAVE_API_KEY');
+    const hasPerplexityKey = !!Deno.env.get('PERPLEXITY_API_KEY');
+    const hasWebSearchCapability = hasGeminiKey || hasSerperKey || hasBraveKey || hasPerplexityKey;
+
+    // Yelp - always available but may get blocked
     this.handlers.set('yelp', {
       execute: async (query, params) => {
         const [term, location] = this.parseTermLocation(query);
         return searchYelp(term, location);
       },
-      isAvailable: () => true, // Works with or without API key
+      isAvailable: () => true,
     });
 
-    // Google Maps
+    // Google Maps - needs GOOGLE_PLACES_API_KEY or SERPER_API_KEY
     this.handlers.set('google_maps', {
       execute: async (query, params) => {
         const [term, location] = this.parseTermLocation(query);
         return searchGoogleMaps(term, location);
       },
-      isAvailable: () => true,
+      isAvailable: () => !!Deno.env.get('GOOGLE_PLACES_API_KEY') || hasSerperKey,
     });
 
-    // Yellow Pages
+    // Yellow Pages - always available (scraping)
     this.handlers.set('yellow_pages', {
       execute: async (query, params) => {
         const [category, location] = this.parseTermLocation(query);
@@ -57,15 +79,15 @@ export class SourceRegistry {
       isAvailable: () => true,
     });
 
-    // LinkedIn
+    // LinkedIn - needs Serper or Gemini for fallback (Clado requires auth now)
     this.handlers.set('linkedin', {
       execute: async (query, params) => {
         return searchLinkedIn(query);
       },
-      isAvailable: () => !!Deno.env.get('CLADO_API_KEY'),
+      isAvailable: () => hasSerperKey || hasGeminiKey,
     });
 
-    // Apollo
+    // Apollo - needs API key
     this.handlers.set('apollo', {
       execute: async (query, params) => {
         return searchApollo(query);
@@ -73,15 +95,15 @@ export class SourceRegistry {
       isAvailable: () => !!Deno.env.get('APOLLO_API_KEY'),
     });
 
-    // Crunchbase
+    // Crunchbase - needs API key or Serper
     this.handlers.set('crunchbase', {
       execute: async (query) => {
         return searchCrunchbase(query);
       },
-      isAvailable: () => true, // We scrape if no API key
+      isAvailable: () => !!Deno.env.get('CRUNCHBASE_API_KEY') || hasSerperKey,
     });
 
-    // Business Registry
+    // Business Registry - always available
     this.handlers.set('business_registry', {
       execute: async (query, params) => {
         const state = params?.state as string || this.extractState(query);
@@ -91,7 +113,7 @@ export class SourceRegistry {
       isAvailable: () => true,
     });
 
-    // Website Scraper
+    // Website Scraper - always available
     this.handlers.set('website', {
       execute: async (query, params) => {
         const url = params?.url as string || query;
@@ -100,21 +122,38 @@ export class SourceRegistry {
       isAvailable: () => true,
     });
 
-    // Conference Speakers
+    // Conference Speakers - needs Serper
     this.handlers.set('conference', {
       execute: async (query) => {
         return findConferenceSpeakers(query);
       },
-      isAvailable: () => true,
+      isAvailable: () => hasSerperKey,
     });
 
-    // Web Search
+    // Web Search - needs at least one search API
     this.handlers.set('web_search', {
       execute: async (query) => {
         return webSearch(query);
       },
-      isAvailable: () => !!Deno.env.get('BRAVE_API_KEY') || !!Deno.env.get('SERPER_API_KEY') || !!Deno.env.get('PERPLEXITY_API_KEY') || !!Deno.env.get('GEMINI_API_KEY'),
+      isAvailable: () => hasWebSearchCapability,
     });
+  }
+  
+  /**
+   * Get detailed availability status for all sources
+   */
+  getSourceStatus(): Record<SourceType, { available: boolean; reason?: string }> {
+    const status: Record<string, { available: boolean; reason?: string }> = {};
+    
+    for (const [source, handler] of this.handlers) {
+      const available = handler.isAvailable();
+      status[source] = {
+        available,
+        reason: available ? undefined : `Missing required API key(s)`,
+      };
+    }
+    
+    return status as Record<SourceType, { available: boolean; reason?: string }>;
   }
 
   /**

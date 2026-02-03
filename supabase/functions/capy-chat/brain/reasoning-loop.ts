@@ -158,6 +158,16 @@ export class CapyBrain {
         duration,
       });
 
+      // Check if we had to fall back due to unavailable sources
+      const availableSources = this.sources.getAvailableSources();
+      const peopleSourcesNeeded = ['discover_people', 'find_by_role', 'find_owners'].includes(parsedQuery.intent);
+      const peopleSourcesAvailable = ['linkedin', 'apollo', 'crunchbase'].some(s => availableSources.includes(s as SourceType));
+      
+      const warnings: string[] = [];
+      if (peopleSourcesNeeded && !peopleSourcesAvailable) {
+        warnings.push('People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results.');
+      }
+      
       return {
         success: true,
         query,
@@ -167,6 +177,7 @@ export class CapyBrain {
         reasoning,
         duration,
         confidence: this.state.currentConfidence,
+        warnings: warnings.length > 0 ? warnings : undefined,
       };
 
     } catch (error) {
@@ -451,27 +462,38 @@ RESPOND IN THIS EXACT JSON FORMAT:
 
   private heuristicThink(parsedQuery: ParsedQuery): Thought {
     const state = this.state!;
+    const availableSources = this.sources.getAvailableSources();
     
     // Prioritize sources based on query type
-    const priorities: SourceType[] = [];
+    let priorities: SourceType[] = [];
 
     if (parsedQuery.intent === 'discover_businesses') {
-      priorities.push('yelp', 'google_maps', 'yellow_pages', 'web_search');
+      priorities = ['yelp', 'google_maps', 'yellow_pages', 'web_search'];
     } else if (parsedQuery.intent === 'discover_people' || parsedQuery.intent === 'find_by_role') {
-      priorities.push('linkedin', 'apollo', 'crunchbase', 'web_search');
+      priorities = ['linkedin', 'apollo', 'crunchbase', 'web_search'];
     } else if (parsedQuery.intent === 'find_owners') {
-      priorities.push('business_registry', 'linkedin', 'website', 'web_search');
+      priorities = ['business_registry', 'linkedin', 'website', 'web_search'];
     } else {
-      priorities.push('google_maps', 'linkedin', 'web_search');
+      priorities = ['google_maps', 'yellow_pages', 'linkedin', 'web_search'];
     }
 
-    // Find first untried source
-    const nextSource = priorities.find(s => !state.sourcesTried.includes(s));
+    // Filter to only available sources that haven't been tried
+    const availablePriorities = priorities.filter(s => 
+      availableSources.includes(s) && !state.sourcesTried.includes(s)
+    );
+
+    // If no priority sources available, try any untried available source
+    const nextSource = availablePriorities.length > 0 
+      ? availablePriorities[0]
+      : availableSources.find(s => !state.sourcesTried.includes(s));
 
     if (!nextSource) {
+      const unavailableSources = priorities.filter(s => !availableSources.includes(s));
       return {
-        summary: 'All priority sources exhausted',
-        reasoning: 'We have tried all the most relevant sources for this query type.',
+        summary: 'All available sources exhausted',
+        reasoning: unavailableSources.length > 0 
+          ? `Tried all available sources. Additional sources (${unavailableSources.join(', ')}) require API keys.`
+          : 'We have tried all sources for this query type.',
         nextAction: null,
         confidence: state.currentConfidence,
         shouldStop: true,
@@ -482,11 +504,11 @@ RESPOND IN THIS EXACT JSON FORMAT:
 
     return {
       summary: `Checking ${nextSource} for ${parsedQuery.businessType || 'leads'}`,
-      reasoning: `${nextSource} is a good source for ${parsedQuery.intent}`,
+      reasoning: `${nextSource} is available and good for ${parsedQuery.intent}`,
       nextAction: {
         source: nextSource,
         query,
-        reason: `Best untried source for ${parsedQuery.intent}`,
+        reason: `Best available source for ${parsedQuery.intent}`,
       },
       confidence: 0.5,
       shouldStop: false,
