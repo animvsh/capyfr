@@ -15,12 +15,21 @@
   --error: #ef4444;
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
 /* Mobile-first responsive adjustments */
@@ -32,20 +41,32 @@ body {
   body {
     font-size: 14px;
   }
-  
-  /* Prevent zoom on input focus (iOS) */
+}
+
+/* Prevent zoom on input focus (iOS) - 16px minimum */
+input, select, textarea {
+  font-size: 16px !important;
+}
+
+@media (min-width: 640px) {
   input, select, textarea {
-    font-size: 16px !important;
+    font-size: inherit !important;
   }
 }
 
 /* Safe area insets for notched devices */
 @supports (padding: max(0px)) {
   .safe-area-top {
-    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-top: max(0.75rem, env(safe-area-inset-top));
   }
   .safe-area-bottom {
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .safe-area-left {
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+  }
+  .safe-area-right {
+    padding-right: max(0.75rem, env(safe-area-inset-right));
   }
 }
 
@@ -53,7 +74,6 @@ body {
 @media (pointer: coarse) {
   button, a, [role="button"] {
     min-height: 44px;
-    min-width: 44px;
   }
 }
 
@@ -62,25 +82,43 @@ body {
   header {
     padding-top: env(safe-area-inset-top, 0);
   }
+  
+  /* Prevent overscroll bounce on iOS */
+  body {
+    overscroll-behavior: none;
+  }
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Custom scrollbar - hide on mobile for cleaner look */
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3a3a3a;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #3a3a3a;
+/* Hide scrollbar on mobile */
+@media (max-width: 767px) {
+  ::-webkit-scrollbar {
+    display: none;
+  }
+  
+  * {
+    scrollbar-width: none;
+  }
 }
 
 /* Animations */
@@ -90,7 +128,7 @@ body {
     opacity: 1;
   }
   100% {
-    transform: scale(1.3);
+    transform: scale(1.5);
     opacity: 0;
   }
 }
@@ -106,15 +144,122 @@ body {
   }
 }
 
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bounce-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
 .animate-slide-up {
   animation: slide-up 0.3s ease-out forwards;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.3s ease-out forwards;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out forwards;
 }
 
 .animate-pulse-ring {
   animation: pulse-ring 1.5s ease-out infinite;
 }
 
+.animate-bounce-soft {
+  animation: bounce-soft 2s ease-in-out infinite;
+}
+
 /* Lead card entrance */
 .lead-enter {
   animation: slide-up 0.3s ease-out forwards;
+  opacity: 0;
+}
+
+/* Focus ring */
+.focus-ring {
+  @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-[var(--background)];
+}
+
+/* Button base */
+.btn {
+  @apply inline-flex items-center justify-center rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-[var(--background)] disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-primary {
+  @apply bg-blue-600 hover:bg-blue-700 text-white;
+}
+
+.btn-secondary {
+  @apply bg-[var(--card)] hover:bg-[var(--card-hover)] border border-[var(--border)] text-white;
+}
+
+/* Card base */
+.card {
+  @apply bg-[var(--card)] border border-[var(--border)] rounded-xl;
+}
+
+.card-hover {
+  @apply hover:border-gray-600 transition-colors;
+}
+
+/* Loading skeleton */
+.skeleton {
+  @apply bg-gradient-to-r from-[var(--border)] via-[var(--card-hover)] to-[var(--border)] bg-[length:200%_100%] animate-pulse;
+}
+
+/* Toast notification positioning */
+.toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 100;
+}
+
+@media (max-width: 640px) {
+  .toast-container {
+    left: 1rem;
+    right: 1rem;
+  }
+}
+
+/* Prevent text selection on interactive elements */
+button, a, [role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Better touch interaction feedback */
+@media (hover: none) {
+  button:active, a:active, [role="button"]:active {
+    opacity: 0.8;
+    transform: scale(0.98);
+  }
+}
+
+/* Smooth transitions for theme changes */
+* {
+  transition-property: background-color, border-color;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
+}
+
+/* But not for transforms/opacity which might cause jank */
+*:not(.lead-enter):not(.animate-slide-up):not(.animate-fade-in) {
+  transition-property: background-color, border-color, color;
 }
