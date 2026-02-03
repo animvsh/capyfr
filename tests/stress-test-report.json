@@ -1,0 +1,371 @@
+{
+  "timestamp": "2026-02-03T10:03:47.092Z",
+  "totalTests": 51,
+  "passed": 50,
+  "failed": 1,
+  "totalDuration": 32800,
+  "avgResponseTime": 643,
+  "maxResponseTime": 1203,
+  "minResponseTime": 1,
+  "totalLeadsFound": 1123,
+  "results": [
+    {
+      "name": "plumbers in Miami",
+      "success": true,
+      "duration": 540,
+      "leadsFound": 22
+    },
+    {
+      "name": "restaurants in Austin, Texas",
+      "success": true,
+      "duration": 455,
+      "leadsFound": 25
+    },
+    {
+      "name": "dentists in NYC",
+      "success": true,
+      "duration": 589,
+      "leadsFound": 24
+    },
+    {
+      "name": "lawyers in San Francisco",
+      "success": true,
+      "duration": 317,
+      "leadsFound": 14
+    },
+    {
+      "name": "electricians in Denver",
+      "success": true,
+      "duration": 302,
+      "leadsFound": 23
+    },
+    {
+      "name": "auto repair in Phoenix",
+      "success": true,
+      "duration": 519,
+      "leadsFound": 25
+    },
+    {
+      "name": "salons in Seattle",
+      "success": true,
+      "duration": 471,
+      "leadsFound": 24
+    },
+    {
+      "name": "gyms in Chicago",
+      "success": true,
+      "duration": 375,
+      "leadsFound": 22
+    },
+    {
+      "name": "coffee shops in Portland",
+      "success": true,
+      "duration": 343,
+      "leadsFound": 24
+    },
+    {
+      "name": "accountants in Boston",
+      "success": true,
+      "duration": 409,
+      "leadsFound": 25
+    },
+    {
+      "name": "find CEOs at tech startups in San Francisco",
+      "success": true,
+      "duration": 368,
+      "leadsFound": 22,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "founders of AI companies in New York",
+      "success": true,
+      "duration": 933,
+      "leadsFound": 25
+    },
+    {
+      "name": "CTOs in fintech industry",
+      "success": true,
+      "duration": 765,
+      "leadsFound": 24,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "marketing directors in Austin",
+      "success": true,
+      "duration": 556,
+      "leadsFound": 23,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "sales managers at SaaS companies",
+      "success": true,
+      "duration": 1203,
+      "leadsFound": 0,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "restaurant owners in Miami",
+      "success": true,
+      "duration": 1023,
+      "leadsFound": 23,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "startup founders in Silicon Valley",
+      "success": true,
+      "duration": 550,
+      "leadsFound": 25,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "VPs of Engineering in Seattle",
+      "success": true,
+      "duration": 536,
+      "leadsFound": 18
+    },
+    {
+      "name": "find leads for solar panel installation in California",
+      "success": true,
+      "duration": 768,
+      "leadsFound": 22
+    },
+    {
+      "name": "B2B software buyers in Texas",
+      "success": true,
+      "duration": 620,
+      "leadsFound": 25
+    },
+    {
+      "name": "small business owners who need accounting services",
+      "success": true,
+      "duration": 771,
+      "leadsFound": 24,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "restaurant owners looking for POS systems",
+      "success": true,
+      "duration": 818,
+      "leadsFound": 25,
+      "warnings": [
+        "People search sources (LinkedIn, Apollo, Crunchbase) are unavailable. Results may be limited to businesses. Configure GEMINI_API_KEY, SERPER_API_KEY, or APOLLO_API_KEY for better results."
+      ]
+    },
+    {
+      "name": "dentists who need marketing help",
+      "success": true,
+      "duration": 776,
+      "leadsFound": 25
+    },
+    {
+      "name": "(empty query)",
+      "success": false,
+      "duration": 1,
+      "leadsFound": 0,
+      "error": "HTTP 400: Bad Request"
+    },
+    {
+      "name": "a",
+      "success": true,
+      "duration": 601,
+      "leadsFound": 25
+    },
+    {
+      "name": "plumbers",
+      "success": true,
+      "duration": 1061,
+      "leadsFound": 18
+    },
+    {
+      "name": "in Miami",
+      "success": true,
+      "duration": 538,
+      "leadsFound": 25
+    },
+    {
+      "name": "!@#$%^&*()",
+      "success": true,
+      "duration": 680,
+      "leadsFound": 25
+    },
+    {
+      "name": "plumbers in NonExistentCity12345",
+      "success": true,
+      "duration": 923,
+      "leadsFound": 18
+    },
+    {
+      "name": "xyzabc123 in Miami",
+      "success": true,
+      "duration": 708,
+      "leadsFound": 25
+    },
+    {
+      "name": "plumbers in Miami, FL, USA, North America, Earth",
+      "success": true,
+      "duration": 573,
+      "leadsFound": 22
+    },
+    {
+      "name": "plumbers in Miami",
+      "success": true,
+      "duration": 636,
+      "leadsFound": 22
+    },
+    {
+      "name": "restaurants in Austin, Texas",
+      "success": true,
+      "duration": 783,
+      "leadsFound": 25
+    },
+    {
+      "name": "dentists in NYC",
+      "success": true,
+      "duration": 882,
+      "leadsFound": 24
+    },
+    {
+      "name": "lawyers in San Francisco",
+      "success": true,
+      "duration": 488,
+      "leadsFound": 14
+    },
+    {
+      "name": "electricians in Denver",
+      "success": true,
+      "duration": 526,
+      "leadsFound": 23
+    },
+    {
+      "name": "auto repair in Phoenix",
+      "success": true,
+      "duration": 871,
+      "leadsFound": 25
+    },
+    {
+      "name": "salons in Seattle",
+      "success": true,
+      "duration": 748,
+      "leadsFound": 24
+    },
+    {
+      "name": "gyms in Chicago",
+      "success": true,
+      "duration": 535,
+      "leadsFound": 22
+    },
+    {
+      "name": "coffee shops in Portland",
+      "success": true,
+      "duration": 728,
+      "leadsFound": 24
+    },
+    {
+      "name": "accountants in Boston",
+      "success": true,
+      "duration": 594,
+      "leadsFound": 25
+    },
+    {
+      "name": "plumbers in Miami",
+      "success": true,
+      "duration": 661,
+      "leadsFound": 22
+    },
+    {
+      "name": "restaurants in Austin, Texas",
+      "success": true,
+      "duration": 968,
+      "leadsFound": 25
+    },
+    {
+      "name": "dentists in NYC",
+      "success": true,
+      "duration": 757,
+      "leadsFound": 24
+    },
+    {
+      "name": "lawyers in San Francisco",
+      "success": true,
+      "duration": 655,
+      "leadsFound": 14
+    },
+    {
+      "name": "electricians in Denver",
+      "success": true,
+      "duration": 677,
+      "leadsFound": 23
+    },
+    {
+      "name": "auto repair in Phoenix",
+      "success": true,
+      "duration": 813,
+      "leadsFound": 25
+    },
+    {
+      "name": "salons in Seattle",
+      "success": true,
+      "duration": 687,
+      "leadsFound": 24
+    },
+    {
+      "name": "gyms in Chicago",
+      "success": true,
+      "duration": 576,
+      "leadsFound": 22
+    },
+    {
+      "name": "coffee shops in Portland",
+      "success": true,
+      "duration": 576,
+      "leadsFound": 24
+    },
+    {
+      "name": "accountants in Boston",
+      "success": true,
+      "duration": 547,
+      "leadsFound": 25
+    }
+  ],
+  "concurrencyResults": [
+    {
+      "concurrency": 2,
+      "avgResponseTime": 597,
+      "successRate": 100,
+      "totalLeads": 202
+    },
+    {
+      "concurrency": 5,
+      "avgResponseTime": 706,
+      "successRate": 100,
+      "totalLeads": 202
+    },
+    {
+      "concurrency": 10,
+      "avgResponseTime": 746,
+      "successRate": 100,
+      "totalLeads": 202
+    }
+  ],
+  "failures": [
+    {
+      "query": "(empty query)",
+      "error": "HTTP 400: Bad Request",
+      "timestamp": "2026-02-03T10:03:47.092Z"
+    }
+  ]
+}
