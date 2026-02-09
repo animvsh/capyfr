@@ -91,6 +91,21 @@ export class CapyBrain {
         });
         reasoning.push(`💭 ${thought.summary}`);
 
+        // Check for clarification
+        if (thought.clarificationQuestion) {
+          return {
+            success: true,
+            query,
+            leads: [],
+            totalFound: 0,
+            sourcesTried: this.state.sourcesTried,
+            reasoning,
+            duration: Date.now() - startTime,
+            confidence: 0,
+            clarificationQuestion: thought.clarificationQuestion,
+          };
+        }
+
         if (thought.shouldStop || !thought.nextAction) {
           break;
         }
@@ -116,9 +131,12 @@ export class CapyBrain {
         );
         reasoning.push(`👁 Found ${observation.results.length} results from ${action.source}`);
 
-        // Add new leads (deduplicated)
+        // Add new leads (deduplicated) - filter out Filing and Speaker types
         if (observation.success) {
-          this.mergeLeads(observation.results);
+          const leads = observation.results.filter(
+            (r): r is Business | Person => 'id' in r && 'confidence' in r && 'extractedAt' in r
+          );
+          this.mergeLeads(leads);
         }
 
         // 4. REFLECT - Evaluate progress
@@ -374,8 +392,11 @@ RESPOND IN THIS EXACT JSON FORMAT:
     "reason": "why this source for this query"
   },
   "confidence": <0.0-1.0>,
-  "shouldStop": <true if we should stop, false to continue>
+  "shouldStop": <true if we should stop, false to continue>,
+  "clarificationQuestion": "<only if query is too vague/ambiguous>"
 }
+
+CRITICAL: If the user provides a vague or ambiguous request (e.g., "Look into Stripe", "Check the payment", "Who is dealing with it"), DO NOT GUESS. Ask for specific clarification regarding what aspect they are interested in (e.g., "Are you looking for integration docs, transaction history, or pricing?"). Set "clarificationQuestion" to your question and "shouldStop" to true.
 
 If we have enough good leads or all good sources are exhausted, set shouldStop=true and nextAction=null.`;
   }
@@ -430,6 +451,7 @@ RESPOND IN THIS EXACT JSON FORMAT:
         } : null,
         confidence: parsed.confidence || 0.5,
         shouldStop: parsed.shouldStop || false,
+        clarificationQuestion: parsed.clarificationQuestion,
       };
     } catch {
       // Fallback to heuristic

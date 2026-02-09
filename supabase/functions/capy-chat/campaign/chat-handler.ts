@@ -60,26 +60,40 @@ const CAMPAIGN_COMMAND_PATTERNS: Record<CampaignCommand, RegExp[]> = {
     /^campaign\s+["']?([^"']+)["']?\s+(?:update|edit)\b/i,
   ],
   leads: [
-    /^(?:show|get|view|export)\s+leads?\s+(?:from|for)\s+(?:campaign\s+)?["']?([^"']+)["']?\b/i,
-    /^campaign\s+["']?([^"']+)["']?\s+leads?\b/i,
-    /^leads?\s+(?:from|for)\s+["']?([^"']+)["']?\b/i,
+    /^(?:show|get|view|export)\s+leads?\s+(?:from|for)\s+(?:campaign\s+)?["']?([^"'\s]+)["']?$/i,
+    /^campaign\s+["']?([^"'\s]+)["']?\s+leads?\b/i,
+    /^leads?\s+(?:from|for)\s+(?:campaign\s+)?["']?([^"'\s]+)["']?$/i,
   ],
   export: [
-    /^export\s+(?:campaign\s+)?["']?([^"']+)["']?\s*(?:to\s+)?(csv|json)?\b/i,
-    /^(?:download|save)\s+leads?\s+(?:from\s+)?["']?([^"']+)["']?\b/i,
+    /^export\s+(?:campaign\s+)?["']?([^"'\s]+)["']?(?:\s+to\s+(csv|json))?$/i,
+    /^(?:download|save)\s+leads?\s+(?:from\s+)?(?:campaign\s+)?["']?([^"'\s]+)["']?$/i,
   ],
   // Generic commands (no campaign name - check last)
   create: [
+    // "create campaign", "create a campaign", "create new campaign"
     /^(?:create|new|make|setup|set up)\s+(?:a\s+)?(?:new\s+)?campaign\b/i,
-    /^start\s+(?:a\s+)?(?:new\s+)?campaign\b/i,  // "start a campaign" = create
+    // "start a campaign" = create (not start existing)
+    /^start\s+(?:a\s+)?(?:new\s+)?campaign\b/i,
+    // "campaign create"
     /^campaign\s+(?:create|new)\b/i,
+    // "let's create a campaign"
     /^(?:let's|lets)\s+(?:create|start)\s+(?:a\s+)?campaign\b/i,
+    // "I want to create a campaign", "I need a campaign"
+    /^(?:i\s+)?(?:want|need)\s+(?:to\s+)?(?:create|start|make)\s+(?:a\s+)?campaign\b/i,
   ],
   list: [
-    /^(?:list|show|get|view)\s+(?:my\s+)?(?:all\s+)?campaigns?\b/i,
+    // "list campaigns", "list my campaigns", "list all campaigns", "list all my campaigns"
+    /^(?:list|show|get|view)\s+(?:all\s+)?(?:my\s+)?(?:all\s+)?campaigns?\b/i,
+    // "show me my campaigns", "get me campaigns"
+    /^(?:list|show|get|view)\s+(?:me\s+)?(?:my\s+)?campaigns?\b/i,
+    // "campaigns list", "campaigns all"
     /^campaigns?\s+(?:list|all)\b/i,
+    // "what campaigns do I have"
     /^what\s+campaigns?\s+(?:do\s+i\s+have|are\s+there|exist)\b/i,
+    // "my campaigns"
     /^my\s+campaigns?\b/i,
+    // "all campaigns"
+    /^all\s+(?:my\s+)?campaigns?\b/i,
   ],
   status: [
     /^(?:campaign\s+)?status\b/i,

@@ -165,7 +165,7 @@ function parseRegistryHtml(html: string, state: string, searchName: string): Fil
       const row = match[1];
       const cells = row.match(/<td[^>]*>([^<]*)<\/td>/gi) || [];
       
-      if (cells.length >= 2) {
+      if (cells.length >= 2 && cells[0]) {
         const name = cleanText(cells[0].replace(/<[^>]+>/g, ''));
         if (name.length > 5 && (
           name.toLowerCase().includes(searchName.toLowerCase()) ||

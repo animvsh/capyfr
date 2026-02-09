@@ -36,5 +36,8 @@ verify_jwt = false
 [functions.capy-chat]
 verify_jwt = false
 
+[functions.booking]
+verify_jwt = false
+
 [analytics]
 enabled = false

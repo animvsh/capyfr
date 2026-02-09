@@ -19,6 +19,12 @@ import {
   type FetchEmailsParams,
 } from './brain/sources/email.ts';
 import {
+  handleBulkEmail,
+  parseEmailAllCommand,
+  type BulkEmailRequest,
+} from './outreach/bulk-email.ts';
+import { isHunterAvailable } from './brain/sources/hunter.ts';
+import {
   isProductQuery,
   generateProductResponse,
   buildProductContext,
@@ -134,14 +140,48 @@ function parseEmailFetchCommand(message: string): FetchEmailsParams {
 }
 
 /**
+ * Detect email intent directly (more reliable than parseQuery for email commands)
+ */
+function detectEmailIntent(message: string): 'send_email' | 'read_emails' | 'search_emails' | null {
+  const lower = message.toLowerCase().trim();
+  
+  // Send email patterns
+  if (/^(?:send|write|compose|draft)\s+(?:an?\s+)?email/i.test(lower) ||
+      /^email\s+(?:to\s+)?[\w.\-]+@/i.test(lower)) {
+    return 'send_email';
+  }
+  
+  // Search email patterns (check before read to be more specific)
+  if (/(?:search|find)\s+(?:in\s+)?(?:my\s+)?(?:emails?|inbox|mail)/i.test(lower) ||
+      /(?:search|find)\s+(?:emails?|messages?)\s+(?:from|about|containing)/i.test(lower) ||
+      /emails?\s+(?:from|about|containing)\s+/i.test(lower)) {
+    return 'search_emails';
+  }
+  
+  // Read email patterns - most common commands
+  if (/^(?:read|check|show|get|fetch|list)\s+(?:my\s+)?(?:emails?|inbox|mail)/i.test(lower) ||
+      /^(?:what|any)\s+(?:new\s+)?(?:emails?|messages?)/i.test(lower) ||
+      /^(?:do\s+i\s+have\s+)?(?:any\s+)?(?:new\s+)?(?:emails?|mail)/i.test(lower) ||
+      /^inbox\b/i.test(lower) ||
+      /^my\s+(?:emails?|inbox|mail)\b/i.test(lower) ||
+      /(?:unread|new|recent)\s+(?:emails?|mail|messages?)/i.test(lower) ||
+      lower === 'emails' || lower === 'email' || lower === 'mail' || lower === 'inbox') {
+    return 'read_emails';
+  }
+  
+  return null;
+}
+
+/**
  * Handle email-related commands
  */
 async function handleEmailCommand(message: string): Promise<RouterResponse> {
-  const parsed = parseQuery(message);
+  // Use direct email intent detection instead of parseQuery for reliability
+  const emailIntent = detectEmailIntent(message);
   const status = getEmailStatus();
   
   // Send email
-  if (parsed.intent === 'send_email') {
+  if (emailIntent === 'send_email') {
     if (!status.canSend) {
       return {
         success: false,
@@ -174,7 +214,7 @@ async function handleEmailCommand(message: string): Promise<RouterResponse> {
   }
   
   // Read/fetch emails
-  if (parsed.intent === 'read_emails') {
+  if (emailIntent === 'read_emails') {
     if (!status.canRead) {
       return {
         success: false,
@@ -218,7 +258,7 @@ async function handleEmailCommand(message: string): Promise<RouterResponse> {
   }
   
   // Search emails
-  if (parsed.intent === 'search_emails') {
+  if (emailIntent === 'search_emails') {
     if (!status.canRead) {
       return {
         success: false,
@@ -275,6 +315,125 @@ async function handleEmailCommand(message: string): Promise<RouterResponse> {
   };
 }
 
+// ============= Bulk Email Outreach Handler =============
+
+/**
+ * Check if this is a bulk email outreach command
+ */
+function isBulkEmailCommand(message: string): boolean {
+  const parsed = parseEmailAllCommand(message);
+  return parsed.isEmailCommand;
+}
+
+/**
+ * Handle bulk email outreach commands
+ * e.g., "email all people at Notion", "reach out to everyone at Stripe"
+ */
+async function handleBulkEmailCommand(message: string): Promise<RouterResponse> {
+  const parsed = parseEmailAllCommand(message);
+  
+  if (!parsed.isEmailCommand || !parsed.company) {
+    return {
+      success: false,
+      message: `❌ Couldn't understand the email command. Try: "email all people at [company name]"`,
+    };
+  }
+
+  // Check if Hunter.io is available
+  if (!isHunterAvailable()) {
+    return {
+      success: false,
+      message: `📧 **Email Outreach Requires Hunter.io**
+
+To find emails at companies, you need to configure Hunter.io:
+
+1. Get an API key from [hunter.io](https://hunter.io)
+2. Set \`HUNTER_API_KEY\` in your Supabase Edge Function secrets
+
+Once configured, you can:
+• "email all people at Notion"
+• "reach out to CTOs at Stripe"
+• "send cold emails to Airbnb team"`,
+    };
+  }
+
+  // Check if email sending is available
+  const emailStatus = getEmailStatus();
+  const dryRun = parsed.dryRun || !emailStatus.canSend;
+
+  // Build request
+  const request: BulkEmailRequest = {
+    company: parsed.company,
+    customMessage: parsed.customMessage,
+    purpose: parsed.purpose || 'intro',
+    maxRecipients: parsed.maxRecipients || 10,
+    dryRun,
+    filters: parsed.roles ? { roles: parsed.roles } : undefined,
+  };
+
+  // Execute bulk email
+  const result = await handleBulkEmail(request);
+
+  // Format response
+  if (!result.success) {
+    const errorMsg = result.errors.map(e => e.error).join(', ');
+    return {
+      success: false,
+      message: `❌ Email outreach to ${result.company} failed: ${errorMsg}`,
+      data: result,
+    };
+  }
+
+  // Build success message
+  let response = `📧 **Email Outreach to ${result.company}**\n\n`;
+  response += `Found **${result.recipientsFound}** contacts at ${result.company}\n`;
+  
+  if (result.styleReference?.foundPastEmails) {
+    response += `✨ Used your past email style as reference\n`;
+  }
+
+  if (dryRun) {
+    response += `\n📝 **Drafts Created** (dry run - not sent):\n\n`;
+  } else {
+    response += `\n✅ **${result.emailsSent}/${result.emailsDrafted.length} emails sent:**\n\n`;
+  }
+
+  // List recipients
+  for (const draft of result.emailsDrafted.slice(0, 5)) {
+    const status = dryRun ? '📝' : (draft.sent ? '✅' : '❌');
+    response += `${status} **${draft.name}**${draft.title ? ` (${draft.title})` : ''}\n`;
+    response += `   To: ${draft.to}\n`;
+    response += `   Subject: ${draft.subject}\n`;
+    if (draft.error) {
+      response += `   Error: ${draft.error}\n`;
+    }
+    response += '\n';
+  }
+
+  if (result.emailsDrafted.length > 5) {
+    response += `...and ${result.emailsDrafted.length - 5} more\n`;
+  }
+
+  if (result.errors.length > 0) {
+    response += `\n⚠️ **${result.errors.length} errors:**\n`;
+    for (const err of result.errors.slice(0, 3)) {
+      response += `• ${err.recipient}: ${err.error}\n`;
+    }
+  }
+
+  if (dryRun && !emailStatus.canSend) {
+    response += `\n💡 **To send emails**, configure an email provider:\n`;
+    response += `• Set RESEND_API_KEY, SENDGRID_API_KEY, or NYLAS credentials\n`;
+    response += `• Set EMAIL_FROM with your verified sending email`;
+  }
+
+  return {
+    success: true,
+    message: response,
+    data: result,
+  };
+}
+
 /**
  * Check if this message is a campaign-related command
  */
@@ -321,6 +480,11 @@ export async function routeRequest(request: ChatRequest): Promise<RouterResponse
     }
   }
   
+  // Check if this is a bulk email outreach command (must be before individual email check)
+  if (isBulkEmailCommand(message)) {
+    return await handleBulkEmailCommand(message);
+  }
+
   // Check if this is an email-related command
   if (isEmailRelated(message)) {
     return await handleEmailCommand(message);
@@ -352,9 +516,18 @@ export async function routeRequest(request: ChatRequest): Promise<RouterResponse
   
   // For non-discovery queries, return a helpful response with product context
   const emailStatus = getEmailStatus();
-  const emailNote = emailStatus.canSend || emailStatus.canRead 
-    ? `\n\n📧 **Email commands:**\n• "check my inbox" or "read my emails"\n• "send email to john@example.com about ..."\n• "search emails for invoice"`
-    : '';
+  const hasHunter = isHunterAvailable();
+  
+  let emailNote = '';
+  if (emailStatus.canSend || emailStatus.canRead) {
+    emailNote = `\n\n📧 **Email commands:**\n• "check my inbox" or "read my emails"\n• "send email to john@example.com about ..."`;
+    if (hasHunter) {
+      emailNote += `\n• "email all people at Notion" - Bulk outreach to a company`;
+    }
+    emailNote += `\n• "search emails for invoice"`;
+  } else if (hasHunter) {
+    emailNote = `\n\n📧 **Email outreach:**\n• "email all people at Notion" - Find & draft emails to company employees`;
+  }
   
   return {
     success: true,
@@ -450,6 +623,20 @@ async function runInvestigation(
     const results = await brain.investigate(query);
     const parsed = parseQuery(query);
     
+    // Handle clarification question
+    if (results.clarificationQuestion) {
+      return {
+        success: true,
+        message: results.clarificationQuestion,
+        data: {
+          query: parsed,
+          leads: [],
+          clarificationQuestion: results.clarificationQuestion,
+          events,
+        }
+      };
+    }
+
     // Return in capyweb-compatible format for frontend compatibility
     return {
       success: results.success,
@@ -528,6 +715,7 @@ async function* runInvestigationStreaming(
         reasoning: results.reasoning,
         duration: results.duration,
         confidence: results.confidence,
+        clarificationQuestion: results.clarificationQuestion,
       },
       timestamp: Date.now(),
     });

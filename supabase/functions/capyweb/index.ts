@@ -315,7 +315,7 @@ function createStreamingResponse(
 /**
  * Main handler
  */
-Deno.serve(async (req) => {
+Deno.serve({ port: parseInt(Deno.env.get('PORT') || '4000') }, async (req) => {
   // Handle CORS preflight
   const corsResponse = handleCors(req);
   if (corsResponse) return corsResponse;

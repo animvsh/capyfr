@@ -13,6 +13,7 @@ import { searchStateRegistry } from './business-registry.ts';
 import { scrapeWebsite } from './website.ts';
 import { findConferenceSpeakers } from './conference-speakers.ts';
 import { webSearch } from './web-search.ts';
+import { searchHunter, isHunterAvailable } from './hunter.ts';
 
 export type SourceResult = Business | Person | Filing | Speaker;
 
@@ -38,6 +39,7 @@ export class SourceRegistry {
     'website': { needsApi: false, bestFor: ['contacts', 'emails'], fallbackAvailable: true },
     'conference': { needsApi: false, bestFor: ['speakers', 'events'], fallbackAvailable: true },
     'web_search': { needsApi: true, bestFor: ['general', 'niche'], fallbackAvailable: false },
+    'hunter': { needsApi: true, bestFor: ['company_emails', 'email_lookup'], fallbackAvailable: false },
   };
 
   constructor() {
@@ -136,6 +138,14 @@ export class SourceRegistry {
         return webSearch(query);
       },
       isAvailable: () => hasWebSearchCapability,
+    });
+
+    // Hunter.io - needs API key
+    this.handlers.set('hunter', {
+      execute: async (query, params) => {
+        return searchHunter(query);
+      },
+      isAvailable: () => isHunterAvailable(),
     });
   }
   

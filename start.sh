@@ -11,44 +11,32 @@ sleep 1
 # Get the directory of this script
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
-# Start backend with demo mode (remove DEMO_MODE=true for production with API keys)
-echo "Starting backend..."
-cd "$DIR/supabase/functions/capyweb"
-DEMO_MODE=true nohup deno run --allow-net --allow-env --allow-read index.ts > /tmp/capy-backend.log 2>&1 &
+# Start backend (CapyChat)
+echo "Starting CapyChat backend..."
+cd "$DIR/supabase/functions/capy-chat"
+# Load environment variables if .env exists
+if [ -f "$DIR/.env" ]; then
+  export $(cat "$DIR/.env" | xargs)
+fi
+nohup deno run --allow-net --allow-env --allow-read index.ts > /tmp/capy-chat.log 2>&1 &
 BACKEND_PID=$!
 
 # Wait for backend
 sleep 2
 
 # Check if backend started
-if curl -s http://localhost:8000 > /dev/null 2>&1; then
-  echo "✅ Backend running on http://localhost:8000"
+if curl -s http://localhost:8000/health > /dev/null 2>&1; then
+  echo "✅ CapyChat running on http://localhost:8000"
 else
-  echo "❌ Backend failed to start. Check /tmp/capy-backend.log"
+  echo "❌ CapyChat failed to start. Check /tmp/capy-chat.log"
   exit 1
 fi
 
-# Start frontend
-echo "Starting frontend..."
-cd "$DIR/web"
-nohup npm run dev > /tmp/capy-frontend.log 2>&1 &
-FRONTEND_PID=$!
-
-# Wait for frontend
-sleep 4
-
-# Check if frontend started
-if curl -s http://localhost:3001 > /dev/null 2>&1; then
-  echo "✅ Frontend running on http://localhost:3001"
-elif curl -s http://localhost:3000 > /dev/null 2>&1; then
-  echo "✅ Frontend running on http://localhost:3000"
-else
-  echo "❌ Frontend failed to start. Check /tmp/capy-frontend.log"
-fi
-
 echo ""
-echo "🎉 CapyWeb is ready!"
+echo "🎉 CapyChat is ready! (API Only)"
 echo ""
-echo "Open http://localhost:3001 in your browser"
+echo "Health Check: curl http://localhost:8000/health"
+echo "Chat Endpoint: POST http://localhost:8000/"
 echo ""
-echo "To stop: pkill -f 'deno.*index.ts' && pkill -f 'next dev'"
+echo "To stop: pkill -f 'deno.*index.ts'"
+

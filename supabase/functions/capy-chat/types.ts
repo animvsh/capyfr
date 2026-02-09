@@ -92,7 +92,8 @@ export type SourceType =
   | 'business_registry'
   | 'website'
   | 'conference'
-  | 'web_search';
+  | 'web_search'
+  | 'hunter';
 
 export interface Action {
   source: SourceType;
@@ -107,6 +108,7 @@ export interface Thought {
   nextAction: Action | null;
   confidence: number;
   shouldStop: boolean;
+  clarificationQuestion?: string;
 }
 
 export interface Observation {
@@ -148,6 +150,7 @@ export interface InvestigationResult {
   duration: number;
   confidence: number;
   warnings?: string[];
+  clarificationQuestion?: string;
 }
 
 // ============= Query Intent Types =============
@@ -161,7 +164,8 @@ export type QueryIntent =
   | 'general_search'
   | 'send_email'
   | 'read_emails'
-  | 'search_emails';
+  | 'search_emails'
+  | 'email_outreach';
 
 export interface ParsedQuery {
   intent: QueryIntent;

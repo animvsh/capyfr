@@ -59,8 +59,8 @@ export function extractEmails(html: string): string[] {
   // Standard email pattern
   const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
   
-  // From text
-  const textEmails = html.match(emailPattern) || [];
+  // From text - use mutable array
+  const textEmails: string[] = html.match(emailPattern) || [];
   
   // From mailto: links
   const mailtoPattern = /mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi;

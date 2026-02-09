@@ -96,6 +96,7 @@ function healthCheck(): Response {
     YELP_API_KEY: !!Deno.env.get('YELP_API_KEY'),
     APOLLO_API_KEY: !!Deno.env.get('APOLLO_API_KEY'),
     CRUNCHBASE_API_KEY: !!Deno.env.get('CRUNCHBASE_API_KEY'),
+    HUNTER_API_KEY: !!Deno.env.get('HUNTER_API_KEY'),
     // Email providers
     RESEND_API_KEY: !!Deno.env.get('RESEND_API_KEY'),
     SENDGRID_API_KEY: !!Deno.env.get('SENDGRID_API_KEY'),
@@ -118,6 +119,7 @@ function healthCheck(): Response {
     website: { available: true, mode: 'scraping' },
     conference: { available: apiKeys.SERPER_API_KEY, mode: 'serper' },
     web_search: { available: hasWebSearch, mode: apiKeys.BRAVE_API_KEY ? 'brave' : apiKeys.SERPER_API_KEY ? 'serper' : apiKeys.GEMINI_API_KEY ? 'gemini' : 'none' },
+    hunter: { available: apiKeys.HUNTER_API_KEY, mode: 'api' },
   };
   
   const availableSources = Object.entries(sources)
@@ -149,6 +151,14 @@ function healthCheck(): Response {
     capabilities.push('read_emails', 'search_emails');
   }
   
+  // Email outreach capability (requires Hunter.io + email sending)
+  const canEmailOutreach = apiKeys.HUNTER_API_KEY && canSendEmail;
+  if (canEmailOutreach) {
+    capabilities.push('email_outreach');
+  } else if (apiKeys.HUNTER_API_KEY) {
+    capabilities.push('email_outreach_draft'); // Can draft but not send
+  }
+  
   // Email provider details
   const emailProviders = {
     send: canSendEmail ? (apiKeys.RESEND_API_KEY ? 'resend' : apiKeys.SENDGRID_API_KEY ? 'sendgrid' : 'nylas') : 'none',
@@ -166,6 +176,9 @@ function healthCheck(): Response {
   }
   if (!canReadEmail) {
     warnings.push('Email reading not configured. Set NYLAS_API_KEY + NYLAS_GRANT_ID, or Gmail OAuth credentials.');
+  }
+  if (!apiKeys.HUNTER_API_KEY) {
+    warnings.push('Hunter.io not configured. Set HUNTER_API_KEY for bulk email outreach to companies.');
   }
   
   return new Response(

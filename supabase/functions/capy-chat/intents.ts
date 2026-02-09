@@ -7,7 +7,17 @@ import type { QueryIntent, ParsedQuery } from './types.ts';
 // ============= Intent Patterns =============
 
 const INTENT_PATTERNS: Record<QueryIntent, RegExp[]> = {
-  // Email intents
+  // Bulk email outreach intents (check before single email)
+  email_outreach: [
+    /^(?:email|send\s+emails?\s+to|reach\s+out\s+to|contact)\s+(?:all\s+)?(?:people|employees?|folks|staff|team)?\s*(?:at|from|@)\s+/i,
+    /^email\s+everyone\s+(?:at|from|@)\s+/i,
+    /^send\s+(?:outreach|cold\s+emails?)\s+to\s+/i,
+    /^reach\s+out\s+to\s+(?:all\s+)?(?:\w+\s+)?(?:at|from|@)\s+/i,
+    /^cold\s+email\s+/i,
+    /^bulk\s+email\s+/i,
+    /^email\s+all\s+/i,
+  ],
+  // Single email intents
   send_email: [
     /^(?:send|write|compose|draft)\s+(?:an?\s+)?email\s+/i,
     /^email\s+(?:to\s+)?[\w\.\-]+@[\w\.\-]+/i,
@@ -379,6 +389,7 @@ export function getIntentDescription(intent: QueryIntent): string {
     send_email: 'Sending email',
     read_emails: 'Reading emails',
     search_emails: 'Searching emails',
+    email_outreach: 'Bulk email outreach',
   };
   return descriptions[intent];
 }

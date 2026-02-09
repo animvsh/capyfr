@@ -138,9 +138,10 @@ function parseYellowPagesHtml(html: string, location: string): Business[] {
   if (leads.length === 0) {
     // Look for info-section patterns
     const infoPattern = /<div[^>]*class="[^"]*info-section[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/gi;
+    let infoMatch: RegExpExecArray | null;
     
-    while ((match = infoPattern.exec(html)) !== null) {
-      const block = match[1];
+    while ((infoMatch = infoPattern.exec(html)) !== null) {
+      const block = infoMatch[1];
       
       // Extract business name from h2 or strong
       const nameMatch = block.match(/<a[^>]*>.*?<span[^>]*>([^<]+)<\/span>/i) ||
